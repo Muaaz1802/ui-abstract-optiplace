@@ -1,73 +1,89 @@
-# Welcome to your Lovable project
+# Sole Studio — Shoe Store (React + FastAPI + MySQL)
 
-## Project info
+A working shoe e-commerce storefront and admin dashboard:
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+- **Frontend**: Vite + React + TypeScript + Tailwind/shadcn + Framer Motion
+- **Backend**: FastAPI + SQLAlchemy + MySQL
+- **Auth/RBAC**: JWT access tokens with `admin`, `staff`, and `customer` roles
 
-## How can I edit this code?
+## Run with Docker (any machine)
 
-There are several ways of editing your application.
+The only requirement is Docker (with Compose v2). From the project folder:
 
-**Use Lovable**
+```bash
+docker compose up -d --build
+```
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+Then open **http://localhost:8080**. The first start takes a few minutes while the images build and MySQL initializes.
 
-Changes made via Lovable will be committed automatically to this repo.
+| Service    | What it is                                     | URL                              |
+|------------|------------------------------------------------|----------------------------------|
+| `frontend` | Built React app on nginx, proxies `/api`       | http://localhost:8080            |
+| `backend`  | FastAPI; creates tables and seeds demo data    | http://localhost:8000/docs       |
+| `mysql`    | MySQL 8, data kept in the `mysql-data` volume  | `127.0.0.1:3306` (root/password) |
 
-**Use your preferred IDE**
+To change ports, the database password, or the JWT secret, copy the lines you need from `.env.docker.example` into a `.env` file next to `docker-compose.yml`. For example, set `APP_PORT=3000` if port 8080 is taken. **Set a real `JWT_SECRET` before letting other people use the site.**
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+Useful commands:
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+```bash
+docker compose logs -f backend   # follow API logs
+docker compose down              # stop (data is kept)
+docker compose down -v           # stop and delete the database
+docker compose up -d --build     # rebuild after code changes
+```
 
-Follow these steps:
+## Run locally (development)
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+### 1. Database
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+Use the included Docker Compose file to start MySQL:
 
-# Step 3: Install the necessary dependencies.
-npm i
+```bash
+docker compose up -d mysql
+```
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+This creates the `sole_studio` database using password `password`.
+
+### 2. Backend
+
+```bash
+cd backend
+cp .env.example .env
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
+
+API docs: http://127.0.0.1:8000/docs
+
+On startup the backend creates tables and seeds:
+
+- `admin@solestudio.com` / `admin123` (`admin`)
+- `staff@solestudio.com` / `staff123` (`staff`)
+- `customer@solestudio.com` / `customer123` (`customer`)
+- 8 demo shoe products
+
+### 3. Frontend
+
+```bash
+npm install
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+Frontend: http://localhost:8080
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+Vite proxies `/api` to `http://127.0.0.1:8000`, so the frontend calls the real backend at `/api/v1/*`.
 
-**Use GitHub Codespaces**
+## Demo flows
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+- **Storefront**: `/` → `/shop` → product detail → cart → checkout. Checkout creates a real order in MySQL.
+- **Order tracking**: `/track` with order number + checkout email (guests), or `/my-orders` when signed in.
+- **Admin**: `/signin` with the admin account → `/app` dashboard (real sales by product), products, orders. Customers cannot access `/app`.
+- **Products**: add and edit products (admin/staff); deactivate or reactivate them (deactivate is admin-only). Hidden products disappear from the storefront.
+- **Orders board**: drag an order card between stages to PATCH its status through the API (admin/staff only). Moving an order to Cancelled/Returned puts its items back in stock.
 
-## What technologies are used for this project?
+Prices, stock, and totals are always computed on the server; the cart prices shown in the browser are only an estimate.
 
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+See [backend/README.md](./backend/README.md) for the RBAC matrix and API notes.

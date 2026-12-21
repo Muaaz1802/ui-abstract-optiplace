@@ -1,37 +1,48 @@
-import { Bell, User, Sun, Moon } from "lucide-react";
+import { Bell, User, Sun, Moon, ShoppingBag, LogOut } from "lucide-react";
 import { useTheme } from "@/hooks/useTheme";
-import { useRevenue } from "@/contexts/RevenueContext";
 import { motion, AnimatePresence } from "framer-motion";
-import { SearchDropdown } from "@/components/SearchDropdown";
+import { Link, useNavigate } from "react-router-dom";
+import { useCart } from "@/contexts/CartContext";
+import { useAuth } from "@/contexts/AuthContext";
+import { useOrders } from "@/hooks/useShop";
 
 export function TopBar() {
   const { theme, toggle } = useTheme();
-  const { revenueType, setRevenueType } = useRevenue();
+  const { count } = useCart();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const { data: orders = [] } = useOrders();
+  const newOrders = orders.filter((o) => o.status === "placed").length;
 
   return (
-    <header className="sticky top-0 z-30 h-14 flex items-center justify-between border-b-2 border-black bg-card/90 backdrop-blur-sm px-5 shrink-0">
-      <SearchDropdown />
+    <header className="sticky top-0 z-30 h-14 flex items-center justify-between border-b-2 border-black bg-card/90 backdrop-blur-sm pl-16 pr-5 lg:pl-5 shrink-0">
+      <div className="flex items-center gap-2">
+        <span className="text-sm font-semibold text-foreground">Store admin</span>
+        <span className="text-xs text-muted-foreground hidden sm:inline">Manage products, orders & performance</span>
+      </div>
 
-      <div className="flex items-center gap-1">
-        <div className="flex bg-muted rounded-lg p-0.5 border-[0.5px] border-black h-8 shrink-0 mx-1">
-          <button
-            onClick={() => setRevenueType('ARR')}
-            className={`px-2.5 py-0.5 text-xs font-medium rounded-md transition-colors ${revenueType === 'ARR' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-black/5'}`}
-          >
-            Annual
-          </button>
-          <button
-            onClick={() => setRevenueType('MRR')}
-            className={`px-2.5 py-0.5 text-xs font-medium rounded-md transition-colors ${revenueType === 'MRR' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-black/5'}`}
-          >
-            Monthly
-          </button>
-        </div>
+      <div className="flex items-center gap-1.5">
+        {user && (
+          <div className="hidden sm:flex items-center gap-2 mr-2 px-2.5 py-1 bg-muted/50 border border-black/10 rounded-lg">
+            <span className="text-[11px] font-medium text-foreground">{user.name}</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-semibold uppercase">{user.role}</span>
+          </div>
+        )}
+        <Link to="/cart" className="relative h-8 w-8 flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground transition-colors border-[0.5px] border-black" title="Cart">
+          <ShoppingBag className="h-4 w-4" />
+          {count > 0 && <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 bg-primary text-primary-foreground text-[9px] font-bold rounded-full flex items-center justify-center border border-black">{count}</span>}
+        </Link>
 
-        <button className="relative h-8 w-8 flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground transition-colors border-[0.5px] border-black">
+        <Link
+          to="/app/orders"
+          title={newOrders ? `${newOrders} new order${newOrders === 1 ? "" : "s"} to process` : "No new orders"}
+          className="relative h-8 w-8 flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground transition-colors border-[0.5px] border-black"
+        >
           <Bell className="h-4 w-4" />
-          <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 bg-destructive rounded-full" />
-        </button>
+          {newOrders > 0 && (
+            <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 bg-destructive text-destructive-foreground text-[9px] font-bold rounded-full flex items-center justify-center border border-black">{newOrders}</span>
+          )}
+        </Link>
 
         <button
           onClick={toggle}
@@ -51,9 +62,15 @@ export function TopBar() {
           </AnimatePresence>
         </button>
 
-        <div className="h-8 w-8 flex items-center justify-center bg-primary rounded-lg text-primary-foreground cursor-pointer ml-1 border-[0.5px] border-black">
-          <User className="h-3.5 w-3.5" />
-        </div>
+        {user ? (
+          <button onClick={() => { logout(); navigate("/signin"); }} className="h-8 px-2.5 flex items-center justify-center gap-1.5 rounded-lg hover:bg-muted text-muted-foreground transition-colors border-[0.5px] border-black text-xs font-medium" title="Sign out">
+            <LogOut className="h-3.5 w-3.5" /><span className="hidden sm:inline">Sign out</span>
+          </button>
+        ) : (
+          <Link to="/signin" className="h-8 px-2.5 flex items-center justify-center gap-1.5 bg-primary rounded-lg text-primary-foreground border-[0.5px] border-black text-xs font-medium">
+            <User className="h-3.5 w-3.5" /><span className="hidden sm:inline">Sign in</span>
+          </Link>
+        )}
       </div>
     </header>
   );

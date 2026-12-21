@@ -1,0 +1,11 @@
+# Keep the frontend build context small and free of local secrets/config
+node_modules
+dist
+.git
+.env
+.env.*
+backend
+*.log
+bun.lockb
+pnpm-lock.yaml
+Untitled-1.json

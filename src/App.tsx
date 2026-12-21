@@ -4,61 +4,73 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { CustomCursor } from "@/components/ui/CustomCursor";
+import { CartProvider } from "@/contexts/CartContext";
+import { AuthProvider } from "@/contexts/AuthContext";
+import { RequireRole } from "@/components/auth/RequireRole";
 import Landing from "./pages/Landing";
+import Shop from "./pages/Shop";
+import ProductDetail from "./pages/ProductDetail";
+import CartPage from "./pages/Cart";
+import Checkout from "./pages/Checkout";
 import SignIn from "./pages/SignIn";
-import Features from "./pages/Features";
-import Pricing from "./pages/Pricing";
-import Demo from "./pages/Demo";
+import TrackOrder from "./pages/TrackOrder";
+import MyOrders from "./pages/MyOrders";
 import Dashboard from "./pages/Dashboard";
-import Accounts from "./pages/Accounts";
-import Pipeline from "./pages/Pipeline";
-import Calls from "./pages/Calls";
-import Opportunities from "./pages/Opportunities";
-import Analytics from "./pages/Analytics";
+import ProductsAdmin from "./pages/ProductsAdmin";
+import OrdersAdmin from "./pages/OrdersAdmin";
 import SettingsPage from "./pages/Settings";
-import ManualTriggersPage from "./pages/ManualTriggers";
-import AccountDetailPage from "./pages/AccountDetailPage";
 import NotFound from "./pages/NotFound";
 import "./styles/animations.css";
-import { RevenueProvider } from "@/contexts/RevenueContext";
 
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <RevenueProvider>
-      <TooltipProvider>
-        <CustomCursor />
+    <AuthProvider>
+      <CartProvider>
+        <TooltipProvider>
         <Toaster />
         <Sonner />
         <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <Routes>
-            {/* Public Routes */}
+            {/* Storefront */}
             <Route path="/" element={<Landing />} />
+            <Route path="/shop" element={<Shop />} />
+            <Route path="/shop/:productId" element={<ProductDetail />} />
+            <Route path="/cart" element={<CartPage />} />
+            <Route path="/checkout" element={<Checkout />} />
+            <Route path="/track" element={<TrackOrder />} />
+            <Route
+              path="/my-orders"
+              element={
+                <RequireRole roles={["admin", "staff", "customer"]}>
+                  <MyOrders />
+                </RequireRole>
+              }
+            />
             <Route path="/signin" element={<SignIn />} />
-            <Route path="/features" element={<Features />} />
-            <Route path="/pricing" element={<Pricing />} />
-            <Route path="/demo" element={<Demo />} />
 
-            {/* App Routes */}
-            <Route path="/app" element={<AppLayout />}>
+            {/* Admin */}
+            <Route
+              path="/app"
+              element={
+                <RequireRole roles={["admin", "staff"]}>
+                  <AppLayout />
+                </RequireRole>
+              }
+            >
               <Route index element={<Dashboard />} />
-              <Route path="accounts" element={<Accounts />} />
-              <Route path="pipeline" element={<Pipeline />} />
-              <Route path="calls" element={<Calls />} />
-              <Route path="opportunities" element={<Opportunities />} />
-              <Route path="analytics" element={<Analytics />} />
-              <Route path="triggers" element={<ManualTriggersPage />} />
-              <Route path="accounts/:accountId" element={<AccountDetailPage />} />
+              <Route path="products" element={<ProductsAdmin />} />
+              <Route path="orders" element={<OrdersAdmin />} />
               <Route path="settings" element={<SettingsPage />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
-      </TooltipProvider>
-    </RevenueProvider>
+        </TooltipProvider>
+      </CartProvider>
+    </AuthProvider>
   </QueryClientProvider>
 );
 
